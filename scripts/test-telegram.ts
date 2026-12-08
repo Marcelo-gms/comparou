@@ -6,7 +6,7 @@
  *   npm run telegram:test            # envia
  *   npm run telegram:test -- --dry   # só mostra a mensagem
  */
-import "dotenv/config";
+import "./load-env";
 import { prisma } from "../src/lib/db";
 import { publicEnv } from "../src/lib/env";
 import { buildDeepLink, listProducts, normalizeProduct } from "../src/lib/lomadee";

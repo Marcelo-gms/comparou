@@ -3,7 +3,7 @@
  *   npm run sync                    # lojas + cupons + produtos (termos do .env)
  *   npm run sync -- "air fryer" tv  # só produtos destes termos
  */
-import "dotenv/config";
+import "./load-env";
 import { prisma } from "../src/lib/db";
 import { syncAll, syncProducts } from "../src/lib/sync";
 

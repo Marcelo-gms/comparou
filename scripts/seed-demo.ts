@@ -4,7 +4,7 @@
  *   npm run db:seed-demo -- --clean  # remove
  * Tudo fica nas lojas com id "demo-*", sem relação com lojas reais.
  */
-import "dotenv/config";
+import "./load-env";
 import { prisma } from "../src/lib/db";
 import { discountPct, slugify } from "../src/lib/format";
 

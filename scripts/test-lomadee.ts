@@ -2,7 +2,7 @@
  * Testa a integração com a Lomadee: busca produtos e mostra o resultado normalizado.
  * Uso: npm run lomadee:test -- "air fryer"
  */
-import "dotenv/config";
+import "./load-env";
 import { buildDeepLink, listProducts, LomadeeError, normalizeProduct } from "../src/lib/lomadee";
 import { formatBRL } from "../src/lib/format";
 

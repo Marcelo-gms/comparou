@@ -44,3 +44,7 @@ next-env.d.ts
 
 # o exemplo de variáveis pode ir para o git
 !.env.example
+
+# pacote de deploy
+/deploy
+/deploy.zip

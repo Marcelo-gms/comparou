@@ -61,3 +61,4 @@ Nunca faça commit do `.env`. Crie um `.env.example` e solicite ao usuário pree
 
 - Next.js 16 com `cacheComponents`: leituras do banco nas páginas ficam dentro de `<Suspense>` e as funções de `src/lib/queries.ts` chamam `await io()` antes do I/O. Leia `node_modules/next/dist/docs/` antes de usar APIs do Next (ver AGENTS.md).
 - Scripts Node em `scripts/` rodam com `tsx` e importam `dotenv/config`.
+- Produção: Integrator, plano Node Start (256 MB RAM). Build local com `npm run build:deploy` (Next `output: "standalone"`); o servidor roda só `server.js` com `ENABLE_SCHEDULER=1` (agendamento via `src/instrumentation.ts`). Não rodar site + worker juntos no plano (não cabe na RAM). Ver DEPLOY.md.

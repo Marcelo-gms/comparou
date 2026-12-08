@@ -3,7 +3,7 @@
  *   npm run dispatch            # envia as ofertas pendentes
  *   npm run dispatch -- --dry   # mostra o que seria enviado
  */
-import "dotenv/config";
+import "./load-env";
 import { prisma } from "../src/lib/db";
 import { dispatchOffers } from "../src/lib/dispatch";
 

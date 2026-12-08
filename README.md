@@ -27,8 +27,9 @@ Para ver o layout antes de configurar a Lomadee: `npm run db:seed-demo`. Isso cr
 | `npm run telegram:test` | Envia 1 oferta real ao canal (valida o bot) |
 | `npm run dispatch -- --dry` | Lista as ofertas pendentes para o canal |
 | `npm run dispatch` | Envia as ofertas pendentes |
-| `npm run worker` | Agendador node-cron: sync a cada 3h e Telegram a cada 30min, das 8h às 22h (`--now` roda já) |
-| `npm run db:studio` | Abre o Prisma Studio |
+| `npm run worker` | Agendador em processo separado: sync a cada 3h e Telegram a cada 30min, das 8h às 22h (`--now` roda já). Alternativa: `ENABLE_SCHEDULER=1` faz o próprio site agendar |
+| `npm run db:studio` | Abre o Prisma Studio (ver e editar dados do banco) |
+| `npm run build:deploy` | Gera `deploy/` e `deploy.zip` para produção (veja o [DEPLOY.md](DEPLOY.md)) |
 
 As mesmas tarefas também estão disponíveis por HTTP, protegidas pelo `CRON_SECRET`:
 
