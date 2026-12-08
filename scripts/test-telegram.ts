@@ -13,18 +13,14 @@ import { buildDeepLink, listProducts, normalizeProduct } from "../src/lib/lomade
 import { formatOfferMessage, getMe, sendOffer, type OfferMessageInput } from "../src/lib/telegram";
 import { buildOfferMessage, NOT_DEMO } from "../src/lib/dispatch";
 
-async function offerFromDb(): Promise<{ productId: number; priceCents: number; message: OfferMessageInput } | null> {
+async function offerFromDb(): Promise<{ message: OfferMessageInput } | null> {
   const product = await prisma.product.findFirst({
     where: { available: true, ...NOT_DEMO },
     include: { store: true },
     orderBy: [{ discountPct: "desc" }, { updatedAt: "desc" }],
   });
   if (!product) return null;
-  return {
-    productId: product.id,
-    priceCents: product.priceCents,
-    message: await buildOfferMessage({ product, reason: "new" }),
-  };
+  return { message: await buildOfferMessage({ product, reason: "new" }) };
 }
 
 async function offerFromApi(): Promise<OfferMessageInput> {
@@ -58,12 +54,7 @@ async function main() {
   console.log(`\nBot: @${me.username}. Enviando...`);
   const sent = await sendOffer(message);
   console.log(`Enviado! message_id=${sent.message_id}`);
-
-  if (fromDb) {
-    await prisma.telegramPost.create({
-      data: { productId: fromDb.productId, priceCents: fromDb.priceCents, status: "SENT", messageId: sent.message_id },
-    });
-  }
+  // Não grava em TelegramPost: um teste não deve impedir o produto de ir ao canal depois.
 }
 
 main()

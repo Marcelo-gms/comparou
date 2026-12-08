@@ -2,6 +2,7 @@
  * Envio de ofertas para o canal do Telegram (Bot API, parse_mode HTML).
  * Docs: https://core.telegram.org/bots/api
  */
+import "./network";
 import { telegramEnv } from "./env";
 import { formatBRL, truncate } from "./format";
 
@@ -77,6 +78,25 @@ export function isValidImageUrl(url?: string | null): url is string {
   }
 }
 
+/**
+ * O Telegram recusa botões com URL local (localhost, IPs privados). Enquanto
+ * NEXT_PUBLIC_SITE_URL não for o domínio público, o link do site é omitido.
+ */
+export function isPublicUrl(url?: string | null): url is string {
+  if (!url) return false;
+  try {
+    const { protocol, hostname } = new URL(url);
+    if (protocol !== "https:" && protocol !== "http:") return false;
+    return !(
+      hostname === "localhost" ||
+      hostname.endsWith(".local") ||
+      /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0$)/.test(hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export interface OfferMessageInput {
   name: string;
   priceCents: number;
@@ -108,7 +128,7 @@ export function formatOfferMessage(o: OfferMessageInput, limit = CAPTION_LIMIT):
     if (o.couponCode) lines.push(`🎟️ Cupom: <code>${escapeHtml(o.couponCode)}</code>`);
     lines.push("");
     lines.push(`🛒 <a href="${escapeHtml(o.affiliateUrl)}">Comprar agora</a>`);
-    if (o.siteUrl) lines.push(`🔎 <a href="${escapeHtml(o.siteUrl)}">Ver mais opções no site</a>`);
+    if (isPublicUrl(o.siteUrl)) lines.push(`🔎 <a href="${escapeHtml(o.siteUrl)}">Ver mais opções no site</a>`);
     return lines.join("\n");
   };
 
@@ -123,7 +143,7 @@ export function formatOfferMessage(o: OfferMessageInput, limit = CAPTION_LIMIT):
 
 function offerKeyboard(o: OfferMessageInput): InlineKeyboard {
   const row = [{ text: "🛒 Comprar agora", url: o.affiliateUrl }];
-  if (o.siteUrl) row.push({ text: "🔎 Mais opções", url: o.siteUrl });
+  if (isPublicUrl(o.siteUrl)) row.push({ text: "🔎 Mais opções", url: o.siteUrl });
   return [row];
 }
 
@@ -157,7 +177,9 @@ export async function sendOffer(o: OfferMessageInput, chatId?: string): Promise<
     try {
       return await sendPhoto(o.imageUrl, formatOfferMessage(o, CAPTION_LIMIT), keyboard, chatId);
     } catch (err) {
-      if (!(err instanceof TelegramError) || err.status !== 400) throw err;
+      // Só cai para texto se o problema for a imagem; outros 400 se repetiriam.
+      if (!(err instanceof TelegramError) || err.status !== 400 || !/photo|image|file|url content|web page/i.test(err.description ?? ""))
+        throw err;
       console.warn(`[telegram] sendPhoto falhou (${err.description}); enviando como texto`);
     }
   }

@@ -9,6 +9,7 @@
  * - Preços: a doc diz centavos, mas a API real devolve REAIS com decimais
  *   (ex.: 159.99). A normalização converte para centavos.
  */
+import "./network";
 import { lomadeeEnv } from "./env";
 import { discountPct, stripHtml } from "./format";
 
