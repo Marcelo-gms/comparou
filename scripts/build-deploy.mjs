@@ -9,7 +9,8 @@
  *     server.js             -> servidor do Next (chamado pelo start.js)
  *     scripts/worker.mjs    -> agendador separado (opcional, planos com mais RAM)
  *     scripts/sync.mjs, dispatch.mjs, test-telegram.mjs  (comandos avulsos)
- *     migrations/           -> SQL das tabelas (para importar no phpMyAdmin)
+ *     schema.sql            -> cria todas as tabelas (primeira instalação)
+ *     migrations/           -> atualizações incrementais do banco
  *     ecosystem.config.cjs  -> configuração PM2
  *     .env.example          -> copie para .env no servidor e preencha
  *     .npmrc                -> impede que um `npm install` acidental apague node_modules
@@ -123,7 +124,21 @@ await build({
   logLevel: "warning",
 });
 
-// 5. Migrations, exemplo de .env e configuração PM2.
+// 5. SQL do banco, exemplo de .env e configuração PM2.
+// schema.sql: instalação do zero (todas as tabelas). ENGINE=InnoDB explícito porque
+// há servidores com MyISAM como padrão (sem chaves estrangeiras nem transações).
+const schemaSql = execSync("npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script", {
+  cwd: root,
+  encoding: "utf8",
+  stdio: ["ignore", "pipe", "ignore"],
+}).replace(/^\) DEFAULT CHARACTER SET/gm, ") ENGINE=InnoDB DEFAULT CHARACTER SET");
+writeFileSync(
+  path.join(out, "schema.sql"),
+  "-- Instalação do zero do banco do Comparou (gerado por npm run build:deploy).\n" +
+    "-- Para atualizar um banco existente, use só as pastas novas em migrations/.\n\n" +
+    schemaSql,
+);
+// migrations/: atualizações incrementais, aplicadas em ordem nos bancos já instalados.
 cpSync(path.join(root, "prisma/migrations"), path.join(out, "migrations"), { recursive: true });
 cpSync(path.join(root, ".env.example"), path.join(out, ".env.example"));
 writeFileSync(

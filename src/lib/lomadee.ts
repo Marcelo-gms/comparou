@@ -471,7 +471,7 @@ export function normalizeProduct(p: LomadeeProduct): NormalizedProduct | null {
   const description = p.description ? stripHtml(p.description).slice(0, 5000) : null;
 
   return {
-    externalId: String(p.id).slice(0, 191),
+    externalId: String(p.id).slice(0, 127),
     storeId: p.organizationId,
     name: p.name.trim().slice(0, 512),
     description: description || null,

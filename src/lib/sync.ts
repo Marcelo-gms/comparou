@@ -48,9 +48,10 @@ async function ensureStore(storeId: string) {
 async function uniqueSlug(name: string, externalId: string): Promise<string> {
   const base = slugify(name) || "produto";
   const suffix = slugify(externalId).slice(-10) || Math.random().toString(36).slice(2, 8);
-  const slug = `${base}-${suffix}`.slice(0, 255);
+  // Máximo de 191 caracteres (coluna indexada; ver schema.prisma).
+  const slug = `${base.slice(0, 170)}-${suffix}`.slice(0, 191);
   const taken = await prisma.product.findUnique({ where: { slug }, select: { id: true } });
-  return taken ? `${slug.slice(0, 245)}-${Date.now().toString(36)}` : slug;
+  return taken ? `${slug.slice(0, 180)}-${Date.now().toString(36)}` : slug;
 }
 
 async function saveProduct(p: NormalizedProduct, report: SyncReport["products"]) {

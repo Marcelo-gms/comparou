@@ -10,11 +10,24 @@ Por isso:
 ## 1. No painel da Integrator (uma vez)
 
 1. **Banco MySQL:** crie o banco e o usuário. Anote host, porta, nome, usuário e senha.
-2. **Tabelas:** importe `migrations/<data>_init/migration.sql`, que vem no pacote (e também está em `prisma/migrations/`). Pelo phpMyAdmin, ou por SSH se houver cliente `mysql`:
+2. **Tabelas:** importe o **`schema.sql`** que vem no pacote. Ele cria todas as tabelas de uma vez. Pelo phpMyAdmin, ou por SSH:
 
    ```bash
-   mysql -h HOST -u USUARIO -p NOME_DO_BANCO < migrations/*_init/migration.sql
+   mysql -h HOST -u USUARIO -p NOME_DO_BANCO < schema.sql
    ```
+
+   Não use `migrations/*_init` para instalar.
+   - O MySQL da Integrator usa **MyISAM** como padrão. O MyISAM limita índices a 1000 bytes, e a migration inicial dá `ERROR 1071: Specified key was too long`.
+   - O `schema.sql` força InnoDB e usa índices menores.
+   - Se uma tentativa anterior falhou no meio, apague as tabelas criadas antes de importar. Por exemplo, `DROP TABLE Store;`, se só ela foi criada.
+
+   **Atualizações do banco** (versões futuras): aplique em ordem só as pastas **novas** de `migrations/`, ou seja, as que não existiam no último deploy:
+
+   ```bash
+   mysql -h HOST -u USUARIO -p NOME_DO_BANCO < migrations/<pasta_nova>/migration.sql
+   ```
+
+   A pasta `20261208210000_limit_index_lengths` já está incluída no `schema.sql`. Numa instalação nova, não a aplique.
 3. **Aplicação Node.js:** crie uma aplicação no domínio.
    - Versão do Node: **22**.
    - Arquivo de inicialização: **`start.js`**. Ele lê `process.env.PORT`, a porta definida pelo painel, e corrige o endereço de escuta. Não use o `server.js` direto: no Linux, a variável `HOSTNAME` costuma vir com o nome da máquina, e o Next passaria a escutar só nesse endereço. O proxy do painel não alcança o app e o site dá 502 (testado).

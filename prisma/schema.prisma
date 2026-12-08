@@ -28,10 +28,12 @@ model Store {
 
 model Product {
   id             Int      @id @default(autoincrement())
-  /// ID do produto na Lomadee.
-  externalId     String   @db.VarChar(191)
+  /// ID do produto na Lomadee. Tamanhos de colunas indexadas limitados a 191
+  /// caracteres no total (764 bytes em utf8mb4): cabe no limite do MyISAM
+  /// (1000 bytes) e do InnoDB antigo (767 bytes).
+  externalId     String   @db.VarChar(127)
   storeId        String   @db.VarChar(64)
-  slug           String   @unique @db.VarChar(255)
+  slug           String   @unique @db.VarChar(191)
   name           String   @db.VarChar(512)
   description    String?  @db.Text
   category       String?  @db.VarChar(191)
