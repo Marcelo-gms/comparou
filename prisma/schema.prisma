@@ -1,0 +1,116 @@
+// Schema do Ecossistema de Ofertas (MySQL)
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+/// Loja parceira (na Lomadee é uma "brand"/organização; id = organizationId).
+model Store {
+  id         String   @id @db.VarChar(64)
+  name       String   @db.VarChar(191)
+  slug       String?  @db.VarChar(191)
+  logoUrl    String?  @db.VarChar(1024)
+  siteUrl    String?  @db.VarChar(1024)
+  /// Comissão (%) calculada pela Lomadee para este afiliado.
+  commission Decimal? @db.Decimal(6, 2)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  products Product[]
+  coupons  Coupon[]
+}
+
+model Product {
+  id             Int      @id @default(autoincrement())
+  /// ID do produto na Lomadee.
+  externalId     String   @db.VarChar(191)
+  storeId        String   @db.VarChar(64)
+  slug           String   @unique @db.VarChar(255)
+  name           String   @db.VarChar(512)
+  description    String?  @db.Text
+  category       String?  @db.VarChar(191)
+  imageUrl       String?  @db.VarChar(1024)
+  /// Página do produto na loja (sem rastreamento).
+  productUrl     String   @db.VarChar(2048)
+  /// Link curto de afiliado gerado pelo encurtador da Lomadee (cacheado).
+  shortUrl       String?  @db.VarChar(512)
+  /// Preços em centavos, como vêm da API.
+  priceCents     Int
+  listPriceCents Int?
+  discountPct    Int      @default(0)
+  available      Boolean  @default(true)
+  lastSyncedAt   DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  store         Store          @relation(fields: [storeId], references: [id])
+  priceHistory  PriceHistory[]
+  telegramPosts TelegramPost[]
+
+  @@unique([storeId, externalId])
+  @@index([category])
+  @@index([discountPct])
+  @@index([available, discountPct])
+}
+
+/// Um registro por mudança de preço observada na sincronização.
+model PriceHistory {
+  id             Int      @id @default(autoincrement())
+  productId      Int
+  priceCents     Int
+  listPriceCents Int?
+  recordedAt     DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, recordedAt])
+}
+
+/// Cupons e ofertas (campanhas da Lomadee).
+model Coupon {
+  /// ID da campanha na Lomadee.
+  id          String    @id @db.VarChar(64)
+  storeId     String    @db.VarChar(64)
+  name        String    @db.VarChar(512)
+  description String?   @db.Text
+  code        String?   @db.VarChar(191)
+  url         String?   @db.VarChar(2048)
+  type        String    @db.VarChar(32)
+  status      String    @db.VarChar(32)
+  isHighlight Boolean   @default(false)
+  startAt     DateTime?
+  endAt       DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  store Store @relation(fields: [storeId], references: [id])
+
+  @@index([storeId, status])
+}
+
+enum TelegramPostStatus {
+  SENT
+  FAILED
+}
+
+/// Log de envios ao Telegram: base da deduplicação.
+model TelegramPost {
+  id         Int                @id @default(autoincrement())
+  productId  Int
+  /// Preço no momento do envio: só reenviamos se cair o suficiente.
+  priceCents Int
+  status     TelegramPostStatus
+  messageId  Int?
+  error      String?            @db.Text
+  sentAt     DateTime           @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, status, sentAt])
+}

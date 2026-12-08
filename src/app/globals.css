@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Cores da marca Comparou (amostradas do logo). */
+@theme {
+  --color-brand: #00308c;
+  --color-brand-dark: #002066;
+  --color-brand-orange: #f87400;
+}
