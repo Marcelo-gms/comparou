@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import { GoogleTag } from "@/components/GoogleTag";
-import { COMPANY_CNPJ, SiteFooter, SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
+import { COMPANY } from "@/lib/company";
 import { TelegramFloatingButton } from "@/components/TelegramFloatingButton";
 import { publicEnv } from "@/lib/env";
 import "./globals.css";
@@ -40,7 +41,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               url: publicEnv.siteUrl,
               logo: `${publicEnv.siteUrl}/brand/logo-full.png`,
               slogan: "Compare preços. Economize de verdade!",
-              taxID: COMPANY_CNPJ,
+              legalName: COMPANY.name,
+              taxID: COMPANY.cnpj,
+              email: COMPANY.email,
+              contactPoint: {
+                "@type": "ContactPoint",
+                contactType: "customer support",
+                email: COMPANY.email,
+                availableLanguage: "pt-BR",
+              },
               sameAs: [publicEnv.telegramLink],
             }),
           }}

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { COMPANY, INSTITUTIONAL_LINKS } from "@/lib/company";
 import { publicEnv } from "@/lib/env";
 
 export function SiteHeader() {
@@ -48,9 +49,6 @@ export function SiteHeader() {
   );
 }
 
-/** CNPJ exibido no rodapé e nos dados estruturados da organização (layout.tsx). */
-export const COMPANY_CNPJ = "69.951.654/0001-05";
-
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-zinc-200 bg-white">
@@ -68,8 +66,22 @@ export function SiteFooter() {
             custo extra para você. Preços e disponibilidade podem mudar a qualquer momento: confira na loja antes de
             comprar.
           </p>
+          <nav aria-label="Institucional">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+              {INSTITUTIONAL_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="text-zinc-600 hover:text-brand hover:underline">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <p className="text-zinc-400">
-            {publicEnv.siteName} · CNPJ {COMPANY_CNPJ}
+            {COMPANY.name} · CNPJ {COMPANY.cnpj} ·{" "}
+            <a href={`mailto:${COMPANY.email}`} className="hover:text-brand hover:underline">
+              {COMPANY.email}
+            </a>
           </p>
         </div>
       </div>
