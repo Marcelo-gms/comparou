@@ -177,9 +177,9 @@ export async function sendOffer(o: OfferMessageInput, chatId?: string): Promise<
     try {
       return await sendPhoto(o.imageUrl, formatOfferMessage(o, CAPTION_LIMIT), keyboard, chatId);
     } catch (err) {
-      // Só cai para texto se o problema for a imagem; outros 400 se repetiriam.
-      if (!(err instanceof TelegramError) || err.status !== 400 || !/photo|image|file|url content|web page/i.test(err.description ?? ""))
-        throw err;
+      // Qualquer 400 do sendPhoto é problema da imagem (ex.: "wrong HTTP URL specified").
+      // Se o texto também falhar, o erro sobe e o disparo registra FAILED.
+      if (!(err instanceof TelegramError) || err.status !== 400) throw err;
       console.warn(`[telegram] sendPhoto falhou (${err.description}); enviando como texto`);
     }
   }
