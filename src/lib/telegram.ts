@@ -152,7 +152,8 @@ export async function sendMessage(text: string, keyboard?: InlineKeyboard, chatI
     chat_id: chatId ?? telegramEnv().TELEGRAM_CHAT_ID,
     text,
     parse_mode: "HTML",
-    link_preview_options: { is_disabled: false },
+    // Sem prévia: a prévia mostra a descrição da página da loja, que pode vir com HTML cru.
+    link_preview_options: { is_disabled: true },
     ...(keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {}),
   });
 }
