@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
-import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
+import { GoogleTag } from "@/components/GoogleTag";
+import { COMPANY_CNPJ, SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { TelegramFloatingButton } from "@/components/TelegramFloatingButton";
 import { publicEnv } from "@/lib/env";
 import "./globals.css";
@@ -28,12 +29,29 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Verificação do canal Site/Blog na Lomadee: fica fora do `metadata` para
             ir no <head> estático de todas as páginas, inclusive as com streaming. */}
         <meta name="lomadee" content="2324685" />
+        {/* Dados da organização (schema.org) para o Google. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: publicEnv.siteName,
+              url: publicEnv.siteUrl,
+              logo: `${publicEnv.siteUrl}/brand/logo-full.png`,
+              slogan: "Compare preços. Economize de verdade!",
+              taxID: COMPANY_CNPJ,
+              sameAs: [publicEnv.telegramLink],
+            }),
+          }}
+        />
       </head>
       <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-900">
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <TelegramFloatingButton />
+        <GoogleTag />
       </body>
     </html>
   );

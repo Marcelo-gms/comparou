@@ -48,6 +48,9 @@ export function SiteHeader() {
   );
 }
 
+/** CNPJ exibido no rodapé e nos dados estruturados da organização (layout.tsx). */
+export const COMPANY_CNPJ = "69.951.654/0001-05";
+
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-zinc-200 bg-white">
@@ -59,11 +62,16 @@ export function SiteFooter() {
           height={400}
           className="h-28 w-auto self-start"
         />
-        <p className="max-w-2xl">
-          Comparamos preços de lojas parceiras. Podemos receber comissão por compras feitas pelos links do site, sem
-          custo extra para você. Preços e disponibilidade podem mudar a qualquer momento: confira na loja antes de
-          comprar.
-        </p>
+        <div className="max-w-2xl space-y-2">
+          <p>
+            Comparamos preços de lojas parceiras. Podemos receber comissão por compras feitas pelos links do site, sem
+            custo extra para você. Preços e disponibilidade podem mudar a qualquer momento: confira na loja antes de
+            comprar.
+          </p>
+          <p className="text-zinc-400">
+            {publicEnv.siteName} · CNPJ {COMPANY_CNPJ}
+          </p>
+        </div>
       </div>
     </footer>
   );
