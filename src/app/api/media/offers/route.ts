@@ -14,6 +14,7 @@ function intParam(value: string | null, def: number, min: number, max: number) {
  * curl -H "Authorization: Bearer $MEDIA_API_SECRET" "https://SEU-SITE/api/media/offers?limit=10&sort=desconto"
  *
  * Parâmetros (todos opcionais):
+ *   id           só este produto, ignorando os outros filtros (lista vazia se estiver indisponível)
  *   limit        1–100 (padrão 20)
  *   sort         desconto | menor-preco | maior-preco | recentes (padrão desconto)
  *   category     rótulo exato da categoria (ex.: "Moda Feminina")
@@ -32,8 +33,16 @@ export async function GET(request: Request) {
     );
   }
 
+  const idParam = url.searchParams.get("id");
+  const id = idParam === null ? undefined : Number(idParam);
+  // Um id inválido não pode virar "sem filtro": quem chama receberia outros produtos.
+  if (id !== undefined && (!Number.isInteger(id) || id < 1 || id > 2_147_483_647)) {
+    return Response.json({ error: "id inválido" }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  }
+
   try {
     const items = await getMediaOffers({
+      id,
       limit: intParam(url.searchParams.get("limit"), 20, 1, 100),
       sort: sortParam as SortKey,
       category: url.searchParams.get("category") || undefined,

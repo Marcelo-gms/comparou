@@ -38,6 +38,17 @@ curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/c
 curl -X POST -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/telegram?dry=1"
 ```
 
+### API de mídia (somente leitura)
+
+`GET /api/media/offers` entrega as ofertas ao projeto `midias_comparou`, que gera os vídeos das redes sociais. Exige `MEDIA_API_SECRET`, que é diferente do `CRON_SECRET`:
+
+```bash
+curl -H "Authorization: Bearer $MEDIA_API_SECRET" "http://localhost:3000/api/media/offers?minDiscount=15&limit=100"
+curl -H "Authorization: Bearer $MEDIA_API_SECRET" "http://localhost:3000/api/media/offers?id=123"
+```
+
+Cada item traz preços, loja, descrição, cupom vigente, histórico de preço (até 120 pontos) e `lastSyncedAt`. Produtos indisponíveis e de demonstração não aparecem. Os outros filtros estão em `src/app/api/media/offers/route.ts`.
+
 ## Como funciona
 
 - **`src/lib/lomadee.ts`**: cliente da API (`https://api.lomadee.com.br`, header `x-api-key`).
