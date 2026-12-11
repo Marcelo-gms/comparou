@@ -7,6 +7,7 @@ import { cache } from "react";
 import { io } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { PLACEHOLDER_STORE_NAME, VISIBLE_PRODUCT } from "./visibility";
 
 export const SORTS = {
   desconto: { label: "Maior desconto", orderBy: [{ discountPct: "desc" }, { updatedAt: "desc" }] },
@@ -31,6 +32,7 @@ export async function getOffers(f: OfferFilters) {
   await io();
   const where: Prisma.ProductWhereInput = {
     available: true,
+    ...VISIBLE_PRODUCT,
     ...(f.q ? { name: { contains: f.q } } : {}),
     ...(f.store ? { storeId: f.store } : {}),
     ...(f.category ? { category: f.category } : {}),
@@ -56,13 +58,13 @@ export async function getFilterOptions() {
   await io();
   const [stores, categories] = await Promise.all([
     prisma.store.findMany({
-      where: { products: { some: { available: true } } },
+      where: { products: { some: { available: true, ...VISIBLE_PRODUCT } } },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
     prisma.product.groupBy({
       by: ["category"],
-      where: { available: true, category: { not: null } },
+      where: { available: true, ...VISIBLE_PRODUCT, category: { not: null } },
       _count: { _all: true },
       orderBy: { _count: { category: "desc" } },
       take: 30,
@@ -77,13 +79,15 @@ export async function getFilterOptions() {
 /** Deduplicado por requisição: usado em generateMetadata e na página. */
 export const getProductBySlug = cache(async (slug: string) => {
   await io();
-  return prisma.product.findUnique({
+  const product = await prisma.product.findUnique({
     where: { slug },
     include: {
       store: true,
       priceHistory: { orderBy: { recordedAt: "asc" }, take: 120 },
     },
   });
+  // Loja não aprovada no canal: a página não existe para o público.
+  return product && product.store.name !== PLACEHOLDER_STORE_NAME ? product : null;
 });
 
 export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProductBySlug>>>;
@@ -107,6 +111,7 @@ export async function getComparableOffers(product: ProductDetail, take = 6) {
     where: {
       id: { not: product.id },
       available: true,
+      ...VISIBLE_PRODUCT,
       AND: words.map((w) => ({ name: { contains: w } })),
     },
     include: { store: { select: { name: true, logoUrl: true } } },
@@ -119,7 +124,7 @@ export async function getRelatedOffers(product: ProductDetail, take = 8) {
   await io();
   if (!product.category) return [];
   return prisma.product.findMany({
-    where: { id: { not: product.id }, available: true, category: product.category },
+    where: { id: { not: product.id }, available: true, ...VISIBLE_PRODUCT, category: product.category },
     include: { store: { select: { name: true, logoUrl: true } } },
     orderBy: [{ discountPct: "desc" }],
     take,

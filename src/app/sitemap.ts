@@ -3,12 +3,13 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { INSTITUTIONAL_LINKS } from "@/lib/company";
 import { publicEnv } from "@/lib/env";
+import { VISIBLE_PRODUCT } from "@/lib/visibility";
 
 /** Gerado a cada requisição a partir do banco (não no build). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const products = await prisma.product.findMany({
-    where: { available: true },
+    where: { available: true, ...VISIBLE_PRODUCT },
     select: { slug: true, updatedAt: true },
     orderBy: { updatedAt: "desc" },
     take: 45_000,

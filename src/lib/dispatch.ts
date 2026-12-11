@@ -9,6 +9,7 @@ import { prisma } from "./db";
 import { publicEnv, telegramEnv } from "./env";
 import { getShortAffiliateLink } from "./lomadee";
 import { sendOffer, type OfferMessageInput } from "./telegram";
+import { VISIBLE_PRODUCT } from "./visibility";
 
 /** Nunca envia ao canal os produtos fictícios do seed de demonstração. */
 export const NOT_DEMO = { NOT: { storeId: { startsWith: "demo-" } } } as const;
@@ -32,7 +33,7 @@ export async function findCandidates(limit?: number): Promise<Candidate[]> {
 
   // Quedas de preço de produtos já enviados têm prioridade.
   const alreadySent = await prisma.product.findMany({
-    where: { available: true, ...NOT_DEMO, telegramPosts: { some: { status: "SENT" } } },
+    where: { available: true, ...NOT_DEMO, ...VISIBLE_PRODUCT, telegramPosts: { some: { status: "SENT" } } },
     include: {
       ...productInclude,
       telegramPosts: { where: { status: "SENT" }, orderBy: { sentAt: "desc" }, take: 1 },
@@ -57,6 +58,7 @@ export async function findCandidates(limit?: number): Promise<Candidate[]> {
         where: {
           available: true,
           ...NOT_DEMO,
+          ...VISIBLE_PRODUCT,
           discountPct: { gte: env.TELEGRAM_MIN_DISCOUNT },
           telegramPosts: { none: { status: "SENT" } },
         },

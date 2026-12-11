@@ -9,6 +9,7 @@ import { NOT_DEMO } from "./dispatch";
 import { formatBRL } from "./format";
 import { publicEnv } from "./env";
 import { SORTS, type SortKey } from "./queries";
+import { VISIBLE_PRODUCT } from "./visibility";
 
 /** Pontos de histórico por produto (os mais recentes). */
 const HISTORY_POINTS = 120;
@@ -47,6 +48,7 @@ export async function getMediaOffers(q: MediaOfferQuery) {
   const where: Prisma.ProductWhereInput = {
     available: true,
     ...NOT_DEMO,
+    ...VISIBLE_PRODUCT,
     ...(q.id !== undefined
       ? { id: q.id }
       : {
