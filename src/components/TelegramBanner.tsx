@@ -28,6 +28,8 @@ export function TelegramBanner({ variant = "hero", source = "banner" }: Props) {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
+          data-ev="clique_telegram"
+          data-local={source}
           className="inline-flex items-center gap-2 rounded-full bg-[#229ED9] px-5 py-2.5 font-semibold text-white transition hover:bg-[#1b8cc2]"
         >
           <TelegramIcon /> Entrar no canal grátis
@@ -47,6 +49,8 @@ export function TelegramBanner({ variant = "hero", source = "banner" }: Props) {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
+          data-ev="clique_telegram"
+          data-local={source}
           className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-[#229ED9] transition hover:bg-sky-50"
         >
           Quero receber

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
+import { Analytics } from "@/components/Analytics";
 import { GoogleTag } from "@/components/GoogleTag";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { COMPANY } from "@/lib/company";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <TelegramFloatingButton />
+        <Analytics />
         <GoogleTag />
       </body>
     </html>

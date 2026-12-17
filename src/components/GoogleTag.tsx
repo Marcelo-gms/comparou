@@ -1,16 +1,19 @@
 import Script from "next/script";
 
-const GTM_ID = "GTM-M9XKDFCM";
+/** Containers do Google, conforme o código do painel. Os dois leem o mesmo dataLayer. */
+const GTM_IDS = ["GTM-M9XKDFCM", "GTM-WPGM6WC6"];
 
 /**
- * Tag do Google (container GTM-M9XKDFCM), conforme o código do painel do Google.
+ * Tags do Google, conforme o código do painel do Google.
  * Só carrega em produção, para o tráfego de desenvolvimento não poluir as estatísticas.
  */
 export function GoogleTag() {
   if (process.env.NODE_ENV !== "production") return null;
   return (
     <>
-      <Script src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} strategy="afterInteractive" />
+      {GTM_IDS.map((id) => (
+        <Script key={id} src={`https://www.googletagmanager.com/gtm.js?id=${id}`} strategy="afterInteractive" />
+      ))}
       <Script id="google-tag-init" strategy="afterInteractive">
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}

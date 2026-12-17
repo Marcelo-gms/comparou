@@ -1,8 +1,9 @@
 import { Fragment, Suspense } from "react";
 import { Pagination } from "@/components/Pagination";
+import { TrackEvent } from "@/components/Analytics";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
 import { TelegramBanner } from "@/components/TelegramBanner";
-import { getFilterOptions, getOffers, SORTS, type SortKey } from "@/lib/queries";
+import { getFilterOptions, getOffers, PER_PAGE, SORTS, type SortKey } from "@/lib/queries";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -49,9 +50,11 @@ async function Offers({ searchParams }: { searchParams: SearchParams }) {
   };
 
   const [{ items, total, page, pages }, options] = await Promise.all([getOffers(filters), getFilterOptions()]);
+  const origin = filters.q ? "busca" : filters.category ? "categoria" : filters.store ? "loja" : "home";
 
   return (
     <div className="space-y-6">
+      {filters.q && <TrackEvent event="busca" params={{ termo: filters.q, total_resultados: total }} />}
       <form method="get" action="/" className="grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-5">
         <input
           name="q"
@@ -118,7 +121,7 @@ async function Offers({ searchParams }: { searchParams: SearchParams }) {
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {items.map((product, i) => (
             <Fragment key={product.id}>
-              <ProductCard product={product} />
+              <ProductCard product={product} position={(page - 1) * PER_PAGE + i + 1} origin={origin} />
               {i === MID_BANNER_AFTER - 1 && items.length > MID_BANNER_AFTER && (
                 <TelegramBanner variant="inline" source="meio-listagem" />
               )}

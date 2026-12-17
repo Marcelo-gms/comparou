@@ -69,7 +69,8 @@ async function ProductView({ params }: { params: Params }) {
     getStoreCoupons(product.storeId),
   ]);
 
-  const buyUrl = buildDeepLink(product.productUrl, "site");
+  // mdasc identifica a origem do clique nos relatórios da Lomadee.
+  const buyUrl = buildDeepLink(product.productUrl, "site_produto");
 
   return (
     <div className="space-y-10">
@@ -135,6 +136,12 @@ async function ProductView({ params }: { params: Params }) {
             href={buyUrl}
             target="_blank"
             rel="nofollow sponsored noopener"
+            data-ev="clique_ir_loja"
+            data-produto_id={product.id}
+            data-produto_nome={product.name}
+            data-loja={product.store.name}
+            data-preco={(product.priceCents / 100).toFixed(2)}
+            data-pagina_origem="produto"
             className="rounded-xl bg-orange-600 px-6 py-3.5 text-center text-lg font-bold text-white transition hover:bg-orange-700"
           >
             Ir para a loja
@@ -145,6 +152,9 @@ async function ProductView({ params }: { params: Params }) {
             target="_blank"
             rel="noopener noreferrer"
             data-cta="produto-alerta"
+            data-ev="clique_telegram"
+            data-local="produto-alerta"
+            data-produto_id={product.id}
             className="flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 transition hover:bg-sky-100"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#229ED9] text-white">
@@ -217,8 +227,8 @@ async function ProductView({ params }: { params: Params }) {
         <section>
           <h2 className="mb-4 text-lg font-bold">Ofertas relacionadas</h2>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-            {related.map((p) => (
-              <ProductCard key={p.id} product={p} />
+            {related.map((p, i) => (
+              <ProductCard key={p.id} product={p} position={i + 1} origin="produto_relacionado" />
             ))}
           </div>
         </section>
