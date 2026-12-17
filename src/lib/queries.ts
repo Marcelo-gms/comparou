@@ -7,6 +7,7 @@ import { cache } from "react";
 import { io } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { diversify, groupVariants, isSameModel, modelCodes } from "./variants";
 import { PLACEHOLDER_STORE_NAME, VISIBLE_PRODUCT } from "./visibility";
 
 export const SORTS = {
@@ -37,17 +38,33 @@ export async function getOffers(f: OfferFilters) {
     ...(f.store ? { storeId: f.store } : {}),
     ...(f.category ? { category: f.category } : {}),
   };
+  const sort = f.sort ?? "desconto";
   const page = Math.max(f.page ?? 1, 1);
-  const [items, total] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      include: { store: { select: { name: true, logoUrl: true } } },
-      orderBy: SORTS[f.sort ?? "desconto"].orderBy,
-      skip: (page - 1) * PER_PAGE,
-      take: PER_PAGE,
-    }),
-    prisma.product.count({ where }),
-  ]);
+
+  // Variantes (cor/voltagem) viram um card só: agrupa sobre a lista ordenada inteira.
+  // shortcut: lê id/nome/loja de todos os filtrados a cada visita; acima de ~20 mil produtos, gravar o grupo no banco.
+  const rows = await prisma.product.findMany({
+    where,
+    select: { id: true, name: true, storeId: true, category: true },
+    orderBy: SORTS[sort].orderBy,
+  });
+  let groups = groupVariants(rows);
+  // Na ordenação padrão, a mesma loja (e a mesma categoria, sem filtro de categoria) não ocupa mais de 2 posições seguidas.
+  if (sort === "desconto" && !f.store) {
+    groups = diversify(groups, ([p]) => (f.category ? [p.storeId] : [p.storeId, p.category ?? `#${p.id}`]));
+  }
+
+  const slice = groups.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const full = await prisma.product.findMany({
+    where: { id: { in: slice.map((g) => g[0].id) } },
+    include: { store: { select: { name: true, logoUrl: true } } },
+  });
+  const byId = new Map(full.map((p) => [p.id, p]));
+  const items = slice.flatMap((g) => {
+    const p = byId.get(g[0].id);
+    return p ? [{ ...p, variantCount: g.length }] : [];
+  });
+  const total = groups.length;
   return { items, total, page, pages: Math.max(Math.ceil(total / PER_PAGE), 1) };
 }
 
@@ -76,59 +93,87 @@ export async function getFilterOptions() {
   };
 }
 
+export const HISTORY_DAYS = 30;
+
 /** Deduplicado por requisição: usado em generateMetadata e na página. */
 export const getProductBySlug = cache(async (slug: string) => {
   await io();
+  const historySince = new Date(Date.now() - HISTORY_DAYS * 86_400_000);
   const product = await prisma.product.findUnique({
     where: { slug },
     include: {
       store: true,
-      priceHistory: { orderBy: { recordedAt: "asc" }, take: 120 },
+      // O histórico só grava mudanças de preço: a janela de 30 dias + o último preço antes dela.
+      priceHistory: { where: { recordedAt: { gte: historySince } }, orderBy: { recordedAt: "asc" } },
     },
   });
   // Loja não aprovada no canal: a página não existe para o público.
-  return product && product.store.name !== PLACEHOLDER_STORE_NAME ? product : null;
+  if (!product || product.store.name === PLACEHOLDER_STORE_NAME) return null;
+  const priceBefore = await prisma.priceHistory.findFirst({
+    where: { productId: product.id, recordedAt: { lt: historySince } },
+    orderBy: { recordedAt: "desc" },
+  });
+  return { ...product, priceBefore, historySince };
 });
 
 export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProductBySlug>>>;
 
-const STOPWORDS = new Set(["de", "da", "do", "com", "para", "e", "o", "a", "em", "kit", "novo"]);
+/** Outras opções (cor, voltagem…) do mesmo produto na mesma loja, do menor preço ao maior. */
+export async function getVariants(product: ProductDetail) {
+  await io();
+  const rows = await prisma.product.findMany({
+    where: { storeId: product.storeId, available: true, ...VISIBLE_PRODUCT },
+    select: { id: true, slug: true, name: true, storeId: true, priceCents: true },
+  });
+  if (!rows.some((r) => r.id === product.id)) rows.push(product);
+  const group = groupVariants(rows).find((g) => g.some((r) => r.id === product.id)) ?? [];
+  return group.length > 1 ? group.sort((a, b) => a.priceCents - b.priceCents) : [];
+}
 
 /**
- * Mesmo produto (ou muito parecido) em outras lojas: compara pelas
- * primeiras palavras relevantes do nome.
+ * O mesmo produto em outras lojas: mesmo código de modelo (BFR40PI, P32CRB…) e
+ * nome parecido. Uma linha por loja (a mais barata), sem a loja atual.
  */
 export async function getComparableOffers(product: ProductDetail, take = 6) {
   await io();
-  const words = product.name
-    .split(/\s+/)
-    .map((w) => w.replace(/[^\p{L}\p{N}-]/gu, ""))
-    .filter((w) => w.length > 1 && !STOPWORDS.has(w.toLowerCase()))
-    .slice(0, 3);
-  if (!words.length) return [];
+  const codes = modelCodes(product.name);
+  if (!codes.length) return [];
 
-  return prisma.product.findMany({
+  const rows = await prisma.product.findMany({
     where: {
-      id: { not: product.id },
+      storeId: { not: product.storeId },
       available: true,
       ...VISIBLE_PRODUCT,
-      AND: words.map((w) => ({ name: { contains: w } })),
+      OR: codes.map((c) => ({ name: { contains: c } })),
     },
     include: { store: { select: { name: true, logoUrl: true } } },
     orderBy: { priceCents: "asc" },
-    take,
+    take: 60,
   });
+  const stores = new Set<string>();
+  return rows
+    .filter((r) => isSameModel(product.name, r.name) && !stores.has(r.storeId) && stores.add(r.storeId))
+    .slice(0, take);
 }
 
-export async function getRelatedOffers(product: ProductDetail, take = 8) {
+/** Mesma categoria, sem as variantes do produto atual e uma por grupo. */
+export async function getRelatedOffers(product: ProductDetail, excludeIds: number[] = [], take = 8) {
   await io();
   if (!product.category) return [];
-  return prisma.product.findMany({
-    where: { id: { not: product.id }, available: true, ...VISIBLE_PRODUCT, category: product.category },
+  const rows = await prisma.product.findMany({
+    where: {
+      id: { notIn: [product.id, ...excludeIds] },
+      available: true,
+      ...VISIBLE_PRODUCT,
+      category: product.category,
+    },
     include: { store: { select: { name: true, logoUrl: true } } },
     orderBy: [{ discountPct: "desc" }],
-    take,
+    take: take * 3,
   });
+  return groupVariants(rows)
+    .slice(0, take)
+    .map((g) => ({ ...g[0], variantCount: g.length }));
 }
 
 export async function getStoreCoupons(storeId: string, take = 3) {

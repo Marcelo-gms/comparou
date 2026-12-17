@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { publicEnv } from "@/lib/env";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, timeAgo } from "@/lib/format";
+import { buildDeepLink } from "@/lib/lomadee";
 import { ProductImage } from "./ProductImage";
 import { TelegramIcon } from "./TelegramIcon";
 
@@ -12,7 +13,11 @@ export interface ProductCardData {
   priceCents: number;
   listPriceCents: number | null;
   discountPct: number;
+  productUrl: string;
+  lastSyncedAt: Date;
   store: { name: string };
+  /** Quantas variantes (cor, voltagem…) o card representa. */
+  variantCount?: number;
 }
 
 interface ProductCardProps {
@@ -35,36 +40,61 @@ export function ProductCard({ product, position, origin = "home" }: ProductCardP
     "data-posicao": position,
     "data-pagina_origem": origin,
   };
+  // mdasc=site_card separa, nos relatórios da Lomadee, as compras que saíram direto do card.
+  const buyUrl = buildDeepLink(product.productUrl, "site_card");
+  const savings = product.listPriceCents && product.discountPct > 0 ? product.listPriceCents - product.priceCents : 0;
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-brand/40">
       <Link href={href} {...ev} className="relative block aspect-square bg-white p-4">
         <ProductImage src={product.imageUrl} alt={product.name} className="h-full w-full" />
         {product.discountPct > 0 && (
-          <span className="absolute top-3 left-3 rounded-full bg-orange-600 px-2.5 py-1 text-xs font-bold text-white">
+          <span className="absolute top-3 left-3 rounded-full bg-brand-orange px-2.5 py-1 text-xs font-bold text-white">
             -{product.discountPct}%
+          </span>
+        )}
+        {(product.variantCount ?? 1) > 1 && (
+          <span className="absolute bottom-3 left-3 rounded-full border border-brand/20 bg-white/95 px-2.5 py-1 text-xs font-semibold text-brand">
+            {product.variantCount} opções
           </span>
         )}
       </Link>
 
       <div className="flex flex-1 flex-col gap-2 border-t border-zinc-100 p-4">
-        <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase">{product.store.name}</p>
-        <Link href={href} {...ev} className="line-clamp-2 min-h-10 text-sm font-medium text-zinc-900 hover:text-orange-700">
+        <p className="text-xs font-medium text-zinc-500">{product.store.name}</p>
+        <Link href={href} {...ev} className="line-clamp-2 min-h-10 text-sm font-medium text-zinc-900 hover:text-brand">
           {product.name}
         </Link>
 
         <div className="mt-auto">
-          {product.listPriceCents && (
-            <p className="text-xs text-zinc-400 line-through">{formatBRL(product.listPriceCents)}</p>
+          {savings > 0 && (
+            <p className="text-xs text-zinc-400 line-through tabular-nums">{formatBRL(product.listPriceCents!)}</p>
           )}
-          <p className="text-xl font-extrabold text-zinc-900">{formatBRL(product.priceCents)}</p>
+          <p className="text-xl font-extrabold text-brand tabular-nums">{formatBRL(product.priceCents)}</p>
+          {savings > 0 && (
+            <p className="text-xs font-semibold text-emerald-700">
+              economia de {formatBRL(savings)} ({product.discountPct}%)
+            </p>
+          )}
+          <p className="mt-0.5 text-[11px] text-zinc-400">Verificado {timeAgo(product.lastSyncedAt)}</p>
         </div>
 
+        <a
+          href={buyUrl}
+          target="_blank"
+          rel="sponsored nofollow noopener"
+          {...ev}
+          data-ev="clique_ir_loja"
+          className="mt-1 rounded-xl bg-brand-orange px-3 py-2 text-center text-sm font-bold text-white transition-colors hover:bg-[#de6800]"
+        >
+          Ver na loja
+        </a>
+        <p className="-mt-1 text-center text-[11px] text-zinc-400">Link de afiliado, sem custo extra para você</p>
         <Link
           href={href}
           {...ev}
-          className="mt-1 rounded-xl bg-orange-600 px-3 py-2 text-center text-sm font-semibold text-white transition hover:bg-orange-700"
+          className="rounded-xl border border-brand/30 px-3 py-2 text-center text-sm font-semibold text-brand transition-colors hover:bg-brand/5"
         >
-          Ver oferta
+          Ver detalhes
         </Link>
         <a
           href={publicEnv.telegramLink}

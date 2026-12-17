@@ -1,44 +1,19 @@
 import { formatBRL } from "@/lib/format";
+import { dayFmt, formatCheckedAt, priceWindow, type PriceWindowInput } from "@/lib/price-history";
 
-interface Point {
-  priceCents: number;
-  recordedAt: Date;
-}
+/** Histórico de preço dos últimos 30 dias (SVG renderizado no servidor). */
+export function PriceHistoryChart(props: PriceWindowInput) {
+  const { series, min, max, periodLabel, lastChange } = priceWindow(props);
+  const checked = formatCheckedAt(props.checkedAt);
 
-const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" });
-
-/** Gráfico de linha do histórico de preços (SVG renderizado no servidor). */
-export function PriceHistoryChart({ points, currentCents }: { points: Point[]; currentCents: number }) {
-  // Acrescenta o ponto atual para a linha chegar até "hoje".
-  const series = [...points, { priceCents: currentCents, recordedAt: new Date() }];
-  const prices = series.map((p) => p.priceCents);
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-
-  const stats = (
-    <dl className="grid grid-cols-3 gap-3 text-center">
-      <div className="rounded-xl bg-emerald-50 p-3">
-        <dt className="text-xs text-emerald-700">Menor preço</dt>
-        <dd className="font-bold text-emerald-800">{formatBRL(min)}</dd>
-      </div>
-      <div className="rounded-xl bg-zinc-50 p-3">
-        <dt className="text-xs text-zinc-500">Preço atual</dt>
-        <dd className="font-bold text-zinc-900">{formatBRL(currentCents)}</dd>
-      </div>
-      <div className="rounded-xl bg-rose-50 p-3">
-        <dt className="text-xs text-rose-700">Maior preço</dt>
-        <dd className="font-bold text-rose-800">{formatBRL(max)}</dd>
-      </div>
-    </dl>
-  );
-
-  if (points.length < 2) {
+  if (min === max) {
     return (
-      <div className="space-y-4">
-        {stats}
-        <p className="text-sm text-zinc-500">
-          Começamos a acompanhar este preço em {dateFmt.format(points[0]?.recordedAt ?? new Date())}. O gráfico aparece
-          assim que houver variação.
+      <div className="rounded-xl bg-zinc-50 p-4 text-sm text-zinc-600">
+        <p className="text-base font-semibold text-brand">
+          Preço estável em {formatBRL(props.currentCents)} desde {dayFmt.format(lastChange)}
+        </p>
+        <p className="mt-1">
+          Registramos cada mudança de preço. Última verificação na loja: {checked}.
         </p>
       </div>
     );
@@ -62,22 +37,36 @@ export function PriceHistoryChart({ points, currentCents }: { points: Point[]; c
 
   return (
     <div className="space-y-4">
-      {stats}
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Histórico de preços">
-        <line x1={PAD} x2={W - PAD} y1={y(min)} y2={y(min)} stroke="#d1fae5" strokeDasharray="4 4" />
-        <path d={d} fill="none" stroke="#ea580c" strokeWidth="2.5" strokeLinejoin="round" />
+      <dl className="grid grid-cols-3 gap-3 text-center">
+        <div className="rounded-xl bg-emerald-50 p-3">
+          <dt className="text-xs text-emerald-800">Menor {periodLabel}</dt>
+          <dd className="font-bold text-emerald-800 tabular-nums">{formatBRL(min)}</dd>
+        </div>
+        <div className="rounded-xl bg-zinc-50 p-3">
+          <dt className="text-xs text-zinc-500">Preço atual</dt>
+          <dd className="font-bold text-brand tabular-nums">{formatBRL(props.currentCents)}</dd>
+        </div>
+        <div className="rounded-xl bg-zinc-50 p-3">
+          <dt className="text-xs text-zinc-500">Maior {periodLabel}</dt>
+          <dd className="font-bold text-zinc-700 tabular-nums">{formatBRL(max)}</dd>
+        </div>
+      </dl>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Histórico de preço ${periodLabel}`}>
+        <line x1={PAD} x2={W - PAD} y1={y(min)} y2={y(min)} stroke="#a7f3d0" strokeDasharray="4 4" />
+        <path d={d} fill="none" stroke="var(--color-brand)" strokeWidth="2.5" strokeLinejoin="round" />
         {series.map((p, i) => (
-          <circle key={i} cx={x(p.recordedAt)} cy={y(p.priceCents)} r="3.5" fill="#ea580c">
-            <title>{`${dateFmt.format(p.recordedAt)}: ${formatBRL(p.priceCents)}`}</title>
+          <circle key={i} cx={x(p.recordedAt)} cy={y(p.priceCents)} r="3.5" fill="var(--color-brand)">
+            <title>{`${dayFmt.format(p.recordedAt)}: ${formatBRL(p.priceCents)}`}</title>
           </circle>
         ))}
         <text x={PAD} y={H - 4} fontSize="11" fill="#71717a">
-          {dateFmt.format(series[0].recordedAt)}
+          {dayFmt.format(series[0].recordedAt)}
         </text>
         <text x={W - PAD} y={H - 4} fontSize="11" fill="#71717a" textAnchor="end">
-          hoje
+          {dayFmt.format(series[series.length - 1].recordedAt)}
         </text>
       </svg>
+      <p className="text-xs text-zinc-500">Última verificação na loja: {checked}.</p>
     </div>
   );
 }

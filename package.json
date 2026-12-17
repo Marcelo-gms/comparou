@@ -18,7 +18,8 @@
     "worker": "tsx scripts/worker.ts",
     "typecheck": "tsc --noEmit",
     "db:seed-demo": "tsx scripts/seed-demo.ts",
-    "build:deploy": "node scripts/build-deploy.mjs"
+    "build:deploy": "node scripts/build-deploy.mjs",
+    "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.1",
